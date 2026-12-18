@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mega Tycoon 3D — Estilo Roblox</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 3D Projected World Labels (Pads, Collector, Enemies, Floating Cash) -->
+  <div id="worldOverlay"></div>
+
+  <!-- Top Roblox-style HUD Wrapper (prevents wave banner overlap at any width) -->
+  <div id="topStack">
+  <header id="topHud">
+    <div class="hud-left">
+      <div class="brand-pill">
+        <span class="brand-icon">🧱</span>
+        <div class="brand-text">
+          <div class="brand-title">MEGA TYCOON 3D</div>
+          <div class="brand-sub" id="rebirthBadge">⭐ Renascimentos: 0 (1x)</div>
+        </div>
+      </div>
+
+      <div class="stat-pill cash-pill">
+        <span class="stat-icon">💵</span>
+        <div>
+          <div class="stat-label">DINHEIRO</div>
+          <div class="stat-value" id="cashValue">$0</div>
+        </div>
+      </div>
+
+      <div class="stat-pill income-pill">
+        <span class="stat-icon">⚡</span>
+        <div>
+          <div class="stat-label">GANHO / SEG</div>
+          <div class="stat-value" id="incomeValue">$0/s</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div class="progress-card">
+        <div class="progress-header">
+          <span>🏗️ Base do Tycoon</span>
+          <span id="progressText">0% (0/28)</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="next-goal" id="nextGoalText">🎯 Pise no botão verde GRÁTIS para começar!</div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <button id="waveBtn" class="hud-btn wave-btn" title="Iniciar onda de robôs invasores (Tecla G)">
+        🤖 <span id="waveBtnLabel">Onda 1</span>
+      </button>
+      <button id="skipWaveBtn" class="hud-btn skip-btn" title="Pular para a próxima onda (Tecla P)">
+        ⏭️ Pular (P)
+      </button>
+      <button id="bossBtn" class="hud-btn boss-btn" title="Escolher e invocar um dos 3 Chefes (Tecla B)">
+        💀 Chefes (B)
+      </button>
+      <button id="weaponsBtn" class="hud-btn weapons-btn" title="Arsenal de Armas Raras, Lendárias e Míticas (Tecla V)">
+        ⚔️ Armas
+      </button>
+      <button id="petsBtn" class="hud-btn pets-btn" title="Chocar Ovos e Equipar Pets Raros, Épicos, Lendários, Míticos e Secretos (Tecla X)">
+        🐾 <span id="petsBtnLabel">Pets (0/3)</span>
+      </button>
+      <button id="mpBtn" class="hud-btn mp-btn" title="Jogar Multiplayer com amigos (Tecla M)">
+        👥 <span id="mpBtnLabel">Multiplayer</span>
+      </button>
+      <button id="rebirthBtn" class="hud-btn rebirth-btn hidden" title="Renascer para multiplicar ganhos!">
+        👑 Renascer
+      </button>
+      <button id="avatarBtn" class="hud-btn" title="Trocar visual do boneco">
+        🎨 Avatar
+      </button>
+      <button id="soundBtn" class="hud-btn icon-only" title="Ligar/Desligar som">
+        🔊
+      </button>
+      <button id="helpBtn" class="hud-btn icon-only" title="Controles e ajuda">
+        ❓
+      </button>
+      <button id="resetBtn" class="hud-btn icon-only danger-btn" title="Reiniciar jogo do zero">
+        🔄
+      </button>
+    </div>
+  </header>
+
+  <!-- Active Wave Status Banner -->
+  <div id="waveBanner" class="wave-banner hidden">
+    <span id="waveBannerText">🤖 ONDA 1 — Robôs restantes: 5</span>
+  </div>
+
+  <!-- Mini-Obby Live Timer / Record / Clock Pill -->
+  <div id="obbyTimerHud" class="obby-timer-hud hidden">
+    <span id="obbyTimerText">⏱️ MINI-OBBY: 00:00.0</span>
+    <span id="obbyRecordText" class="obby-record-badge">🏆 Recorde: --</span>
+    <span id="obbyClockText" class="obby-clock-badge">🕒 00:00</span>
+  </div>
+
+  <!-- Epic Final Boss Health Bar & Ability Cast Banner -->
+  <div id="bossHud" class="boss-hud hidden">
+    <div class="boss-hud-top">
+      <span class="boss-title" id="bossTitle">👑 CHEFE FINAL: SENHOR DAS SOMBRAS (Nv. 1)</span>
+      <span class="boss-hp-text" id="bossHpText">2.200 / 2.200 HP</span>
+    </div>
+    <div class="boss-bar-bg">
+      <div class="boss-bar-fill" id="bossBarFill" style="width: 100%"></div>
+    </div>
+    <div class="boss-ability-tag" id="bossAbilityTag">⚡ Habilidades: Onda de Choque • Meteoros • Escudo • Espectros</div>
+  </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toastContainer"></div>
+
+  <!-- Bottom Roblox Hotbar (Gear + Controls Hint) -->
+  <footer id="bottomHud">
+    <div id="hotbar">
+      <button class="hotbar-slot locked" id="slotSpeed" data-slot="1" title="Mola de Velocidade (Tecla 1)">
+        <span class="slot-key">1</span>
+        <span class="slot-icon">🔴</span>
+        <span class="slot-name">Velocidade</span>
+      </button>
+      <button class="hotbar-slot locked" id="slotBlaster" data-slot="2" title="Arma Equipada (Tecla 2 / Clique / F)">
+        <span class="slot-key">2</span>
+        <span class="slot-icon" id="slotWeaponIcon">🔫</span>
+        <span class="slot-name" id="slotWeaponName">Blaster</span>
+      </button>
+      <button class="hotbar-slot locked" id="slotGravity" data-slot="3" title="Mola de Super Pulo (Tecla 3)">
+        <span class="slot-key">3</span>
+        <span class="slot-icon">🔵</span>
+        <span class="slot-name">Super Pulo</span>
+      </button>
+      <button class="hotbar-slot unlocked" id="slotHome" data-slot="H" title="Voltar para a entrada da base (Tecla H)">
+        <span class="slot-key">H</span>
+        <span class="slot-icon">🏠</span>
+        <span class="slot-name">Ir p/ Base</span>
+      </button>
+    </div>
+
+    <div class="controls-bar">
+      <span><b>WASD / Setas</b> Andar</span>
+      <span><b>Espaço</b> Pular</span>
+      <span><b>Arrastar Mouse / Q E</b> Girar Câmera</span>
+      <span><b>Scroll</b> Zoom</span>
+      <span><b>F / Clique</b> Atirar / Espada</span>
+      <span><b>G</b> Onda | <b>P</b> Pular | <b>B</b> Chefes | <b>V</b> Armas | <b>X</b> Pets | <b>M</b> Multiplayer</span>
+    </div>
+  </footer>
+
+  <!-- Mobile / Touch On-Screen Quick Buttons (shown on touch devices) -->
+  <div id="touchControls" class="hidden">
+    <div id="joystickArea">
+      <div id="joystickKnob"></div>
+    </div>
+    <div class="touch-actions">
+      <button id="touchJump" class="touch-btn">⬆️</button>
+      <button id="touchFire" class="touch-btn">⚡</button>
+    </div>
+  </div>
+
+  <!-- Pets & Egg Hatcher Modal (Raro, Épico, Lendário, Mítico & Secreto!) -->
+  <div id="petsModal" class="modal hidden">
+    <div class="modal-card modal-wide pets-card">
+      <div class="modal-header">
+        <h2>🐾 Pets & Incubadora de Ovos</h2>
+        <button class="modal-close" data-close="petsModal">✕</button>
+      </div>
+      <p class="modal-desc">Choque ovos para ganhar pets <b>🔵 Raros</b>, <b>🟣 Épicos</b>, <b>🟡 Lendários</b>, <b>🔴 Míticos</b>, <b>✨ Secretos</b>, <b>🌌 Impossíveis</b>, <b>💠 ICON (Maldini & Zidane!)</b>, <b>🐐 GOAT</b>, <b>⚡ HIPER</b>, <b>🛡️ ADM</b> e <b>⚽ CR7</b>!</p>
+
+      <!-- Live Hatch Result Banner -->
+      <div id="petHatchBanner" class="pet-hatch-banner hidden"></div>
+
+      <div class="pets-section-title">🥚 Chocar Ovos (Clique para abrir!)</div>
+      <div class="eggs-grid" id="eggsGrid"></div>
+
+      <div class="pets-inv-header">
+        <div class="pets-section-title" style="margin:0">🎒 Sua Coleção de Pets (<span id="petsEquipCount">0/12 equipados</span>)</div>
+        <button id="equipBestPetsBtn" class="btn-primary pet-best-btn">⚡ Equipar 12 Melhores</button>
+      </div>
+      <div class="pet-slots-bar" id="petSlotsBar"></div>
+      <div class="pets-grid" id="petsGrid"></div>
+    </div>
+  </div>
+
+  <!-- Boss Selector Modal (3 Colossal Bosses + Secret/ICON/GOAT/HIPER Bosses!) -->
+  <div id="bossModal" class="modal hidden">
+    <div class="modal-card modal-wide boss-select-card">
+      <div class="modal-header">
+        <h2>💀 Arena dos Chefes (17 Bosses — ADM, CR7, Beckham, Messi, Neymar, Pelé, Bruxo & Mbappé!)</h2>
+        <button class="modal-close" data-close="bossModal">✕</button>
+      </div>
+      <p class="modal-desc">Enfrente <b>17 Chefes épicos</b>, incluindo <b>⚡ HIPER</b>, <b>🛡️ ADM</b>, <b>⚽ CR7</b> e os <b>6 NOVOS BOSSES LENDAS</b>: <b>Beckham, Messi, Neymar Jr, Rei Pelé, Ronaldinho e Mbappé</b>!</p>
+      <div class="boss-grid" id="bossGrid"></div>
+    </div>
+  </div>
+
+  <!-- Rare Weapons Arsenal Modal -->
+  <div id="weaponsModal" class="modal hidden">
+    <div class="modal-card modal-wide weapons-card">
+      <div class="modal-header">
+        <h2>⚔️ Arsenal — Armas Raras, HIPER, 🛡️ ADM, ⚽ CR7 & 🚀 TURBO!</h2>
+        <button class="modal-close" data-close="weaponsModal">✕</button>
+      </div>
+      <p class="modal-desc">Desbloqueie armas <b>🔵 Raras</b>, <b>🟡 Lendárias</b>, <b>🔴 Míticas</b>, <b>✨ Secreta</b>, <b>🌌 Impossível</b>, <b>💠 ICON</b>, <b>🐐 GOAT</b>, <b>⚡ HIPER</b>, <b>🛡️ Martelo BAN ADM</b>, <b>⚽ Canhão CR7</b> e o <b>🚀 Canhão TURBO Supersônico</b>!</p>
+      <div class="weapons-grid" id="weaponsGrid"></div>
+    </div>
+  </div>
+
+  <!-- Avatar Customization & VIP/Boss Skin Locker Modal -->
+  <div id="avatarModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>🎨 Skins & Avatares (VIP / VIP+ / Chefe)</h2>
+        <button class="modal-close" data-close="avatarModal">✕</button>
+      </div>
+      <p class="modal-desc">Escolha skins grátis, desbloqueie <b>⭐ VIP</b> e <b>💎 VIP PLUS</b>, ou drope as skins exclusivas: <b>💀 Chefe (2%)</b> e <b>👁️ Boss Secreto (4%)</b>!</p>
+      <div class="avatar-grid" id="avatarGrid"></div>
+    </div>
+  </div>
+
+  <!-- Rebirth Modal -->
+  <div id="rebirthModal" class="modal hidden">
+    <div class="modal-card rebirth-card">
+      <div class="modal-header">
+        <h2>👑 Renascimento (Rebirth)</h2>
+        <button class="modal-close" data-close="rebirthModal">✕</button>
+      </div>
+      <p class="modal-desc">
+        Parabéns! Você completou o <b>Mega Tycoon 3D</b>!
+        Ao renascer, você começa a base de novo, mas ganha:
+      </p>
+      <ul class="rebirth-perks">
+        <li>⚡ Multiplicador permanente de dinheiro: <b id="nextMultLabel">2x</b></li>
+        <li>👑 Coroa Dourada brilhante no seu personagem!</li>
+        <li>🏆 Mais medalhas de Renascimento no placar!</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="btn-secondary" data-close="rebirthModal">Continuar Jogando</button>
+        <button class="btn-primary" id="confirmRebirthBtn">⭐ RENASCER AGORA!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>❓ Como Jogar Mega Tycoon 3D</h2>
+        <button class="modal-close" data-close="helpModal">✕</button>
+      </div>
+      <div class="help-list">
+        <div class="help-item">🟢 <b>Botões Verdes:</b> Pise em cima para comprar máquinas, paredes, 2º andar e torres!</div>
+        <div class="help-item">🟡 <b>Cofre Amarelo:</b> Pise no botão amarelo na frente da máquina para recolher seu dinheiro!</div>
+        <div class="help-item">🏡 <b>Bairro & Castelo:</b> Explore as 6 casas pela rua (você pode entrar nelas!), compre casas e o <b>Castelo do Cavaleiro Roxo</b> para ganhar aluguel automático!</div>
+        <div class="help-item">⚔️ <b>Cavaleiro Roxo:</b> Vista a armadura com espada e escudo no botão <b>🎨 Avatar</b> ou pisando no botão roxo na frente do Castelo!</div>
+        <div class="help-item">🌈 <b>Mini-Obby:</b> Pule nas plataformas coloridas ao lado da base para pegar moedas grátis e o Baú do Tesouro!</div>
+        <div class="help-item">🤖 <b>Ondas de Robôs:</b> Aperte <b>Onda</b> (ou tecla <b>G</b>) para testar suas Torres Laser e ganhar muito bônus!</div>
+        <div class="help-item">🎮 <b>Câmera:</b> Arraste o mouse (botão direito ou esquerdo) ou use <b>Q / E</b> para girar a visão 3D!</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" data-close="helpModal">Bora Jogar! 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roblox-style Live Multiplayer Chat Box (Bottom-Left) -->
+  <div id="mpChatBox" class="mp-chat hidden">
+    <div class="mp-chat-header">
+      <span id="mpChatTitle">💬 Chat da Sala</span>
+      <span id="mpTeamBonus" class="mp-team-tag hidden">🤝 +20% Equipe!</span>
+    </div>
+    <div id="mpChatMessages" class="mp-chat-messages"></div>
+    <div class="mp-quick-emotes">
+      <button class="emote-btn" data-emote="👋 Oi!">👋 Oi!</button>
+      <button class="emote-btn" data-emote="⚔️ Bora Chefe!">⚔️ Chefe!</button>
+      <button class="emote-btn" data-emote="🔥 GG!">🔥 GG!</button>
+      <button class="emote-btn" data-emote="😂 Haha!">😂 Haha!</button>
+    </div>
+    <form id="mpChatForm" class="mp-chat-form">
+      <input id="mpChatInput" type="text" maxlength="80" placeholder="Digite no chat..." autocomplete="off" />
+      <button type="submit">Enviar</button>
+    </form>
+  </div>
+
+  <!-- Multiplayer Lobby Modal -->
+  <div id="mpModal" class="modal hidden">
+    <div class="modal-card mp-card">
+      <div class="modal-header">
+        <h2>👥 Multiplayer — Jogar com Amigos</h2>
+        <button class="modal-close" data-close="mpModal">✕</button>
+      </div>
+
+      <div class="mp-field">
+        <label for="mpNameInput">🧑 Seu Nome no Jogo:</label>
+        <input id="mpNameInput" type="text" maxlength="16" placeholder="Ex: Enrico" />
+      </div>
+
+      <!-- Disconnected / Join or Create View -->
+      <div id="mpDisconnectedView">
+        <p class="modal-desc">
+          Crie uma sala e passe o <b>código de 4 letras</b> para seus amigos! Vocês se veem em 3D com suas skins, conversam no chat, ganham <b>+20% de dinheiro em equipe</b> e enfrentam o Chefe Final juntos!
+        </p>
+        <button id="mpCreateBtn" class="btn-primary mp-full-btn">🌐 Criar Nova Sala</button>
+
+        <div class="mp-divider"><span>OU ENTRE NA SALA DE UM AMIGO</span></div>
+
+        <div class="mp-join-row">
+          <input id="mpCodeInput" type="text" maxlength="6" placeholder="CÓDIGO (ex: K7M2)" />
+          <button id="mpJoinBtn" class="btn-primary">🚪 Entrar</button>
+        </div>
+      </div>
+
+      <!-- Connected Room View -->
+      <div id="mpConnectedView" class="hidden">
+        <div class="mp-room-banner">
+          <div>
+            <div class="mp-room-label">CÓDIGO DA SALA</div>
+            <div class="mp-room-code" id="mpRoomCodeDisplay">ABCD</div>
+          </div>
+          <div class="mp-room-actions">
+            <button id="mpCopyCodeBtn" class="btn-secondary">📋 Copiar Código</button>
+            <button id="mpCopyLinkBtn" class="btn-primary">🔗 Copiar Link</button>
+          </div>
+        </div>
+
+        <div class="mp-status-line" id="mpStatusText">🟢 Sala ativa! Aguardando amigos...</div>
+
+        <div class="mp-players-box">
+          <div class="mp-players-title">Jogadores na Sala (<span id="mpPlayerCount">1</span>):</div>
+          <div id="mpPlayerList" class="mp-player-list"></div>
+        </div>
+
+        <p class="mp-tip">
+          💡 <b>Dica:</b> Para testar agora mesmo, abra o link copiado em outra aba! Quando publicar o jogo online, amigos de qualquer lugar entram com o mesmo código!
+        </p>
+
+        <div class="modal-actions">
+          <button id="mpLeaveBtn" class="btn-secondary danger-outline">🚪 Sair da Sala</button>
+          <button class="btn-primary" data-close="mpModal">Voltar ao Jogo 🚀</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (Classic order so file:// works with zero CORS/build issues) -->
+  <script src="js/sound.js"></script>
+  <script src="js/engine3d.js"></script>
+  <script src="js/tycoonData.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
